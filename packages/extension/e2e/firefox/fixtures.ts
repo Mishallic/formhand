@@ -1,3 +1,5 @@
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test as base } from '@playwright/test';
 import { Builder, By, Key, type WebDriver, type WebElement } from 'selenium-webdriver';
@@ -136,6 +138,8 @@ async function openExtensionTab(driver: FirefoxDriver, url: string): Promise<Tab
 }
 
 interface Fixtures {
+  /** The folder Firefox saves downloads into, without asking. */
+  downloads: string;
   driver: FirefoxDriver;
   /** Opens the test form (or another test page), then the panel pinned to that tab. */
   openForm: (path?: string) => Promise<{ form: Tab; panel: Tab; tabId: number }>;
@@ -153,9 +157,17 @@ export const test = base.extend<Fixtures, { server: TestServer }>({
     { scope: 'worker' },
   ],
 
-  driver: async ({}, use) => {
+  downloads: async ({}, use) => {
+    await use(mkdtempSync(join(tmpdir(), 'formhand-downloads-')));
+  },
+
+  driver: async ({ downloads }, use) => {
     const options = new Options()
       .setPreference('extensions.webextensions.uuids', JSON.stringify({ [EXTENSION_ID]: EXTENSION_HOST }))
+      .setPreference('browser.download.folderList', 2)
+      .setPreference('browser.download.dir', downloads)
+      .setPreference('browser.download.always_ask_before_handling_new_types', false)
+      .setPreference('browser.download.useDownloadDir', true)
       .windowSize({ width: 1100, height: 900 });
     if (process.env.FIREFOX_BIN) options.setBinary(process.env.FIREFOX_BIN);
     if (!process.env.HEADED) options.addArguments('-headless');

@@ -75,6 +75,17 @@ test('README screenshots', async ({ openForm, setSettings, serviceWorker }) => {
     await signup.panel.getByRole('button', { name: 'Fill', exact: true }).click();
     await expect(signup.panel.getByText('Filled 5 fields')).toBeVisible();
     await signup.panel.screenshot({ path: shot('panel-seed.png'), fullPage: true });
+
+    const article = await openForm('/article.html');
+    await article.panel.getByRole('tab', { name: 'Clip' }).click();
+    await article.panel.getByRole('radio', { name: 'ID' }).check();
+    await article.panel.getByLabel('Element id').fill('job-title');
+    await article.panel.getByRole('button', { name: 'Copy and save' }).click();
+    await article.panel.getByRole('radio', { name: 'Class' }).check();
+    await article.panel.getByLabel('Class name').fill('job-body');
+    await article.panel.getByRole('button', { name: 'Copy and save' }).click();
+    await expect(article.panel.getByText('Saved clips (2)')).toBeVisible();
+    await article.panel.screenshot({ path: shot('panel-clip.png'), fullPage: true });
   } finally {
     await client.close();
   }
