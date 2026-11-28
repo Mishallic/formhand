@@ -10,3 +10,5 @@ export * from './memory';
 export * from './resume';
 export * from './seed';
 export * from './clip';
+export * from './rich';
+export * from './docx';

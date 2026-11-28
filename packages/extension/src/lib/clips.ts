@@ -9,7 +9,7 @@ export function clipsDocx(clips: Clip[], locale?: string): Uint8Array {
   const files = clipsDocxFiles(ordered, { locale });
   // [Content_Types].xml first, as Word's own files have it.
   const entries = Object.entries(files).sort(([a], [b]) => (a === '[Content_Types].xml' ? -1 : b === '[Content_Types].xml' ? 1 : 0));
-  return zipSync(Object.fromEntries(entries.map(([path, xml]) => [path, strToU8(xml)])), { level: 6 });
+  return zipSync(Object.fromEntries(entries.map(([path, data]) => [path, typeof data === 'string' ? strToU8(data) : data])), { level: 6 });
 }
 
 /** Hands the person a Word file of their clips through the browser's own download. */
