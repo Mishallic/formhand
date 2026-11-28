@@ -9,3 +9,4 @@ export * from './protocol';
 export * from './memory';
 export * from './resume';
 export * from './seed';
+export * from './clip';
