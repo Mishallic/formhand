@@ -1,4 +1,4 @@
-import type { RememberedAnswer, SeedEntry } from '@formhand/core';
+import type { Clip, ClipKind, RememberedAnswer, SeedEntry } from '@formhand/core';
 import { browser } from 'wxt/browser';
 import { PROVIDERS, type ProviderId } from './ai/providers';
 
@@ -31,7 +31,7 @@ export const DEFAULT_SETTINGS: Settings = {
   memory: { enabled: true },
 };
 
-const KEYS = { settings: 'settings', profiles: 'profiles', activeProfile: 'activeProfile', draft: 'draft', memory: 'memory', seeds: 'seeds' } as const;
+const KEYS = { settings: 'settings', profiles: 'profiles', activeProfile: 'activeProfile', draft: 'draft', memory: 'memory', seeds: 'seeds', clips: 'clips', clipTargets: 'clipTargets' } as const;
 
 export async function loadSettings(): Promise<Settings> {
   const stored = (await browser.storage.local.get(KEYS.settings))[KEYS.settings] as Partial<Settings> | undefined;
@@ -130,4 +130,43 @@ export async function loadSeeds(): Promise<SeedRecord[]> {
 
 export async function saveSeeds(seeds: SeedRecord[]): Promise<void> {
   await browser.storage.local.set({ [KEYS.seeds]: seeds.slice(0, SEED_HISTORY_LIMIT) });
+}
+
+/** Clips kept from pages, newest first. */
+export async function loadClips(): Promise<Clip[]> {
+  return ((await browser.storage.local.get(KEYS.clips))[KEYS.clips] as Clip[] | undefined) ?? [];
+}
+
+export async function saveClips(clips: Clip[]): Promise<void> {
+  await browser.storage.local.set({ [KEYS.clips]: clips });
+}
+
+export function onClipsChanged(listener: (clips: Clip[]) => void): () => void {
+  const handler = (changes: Record<string, { newValue?: unknown }>, area: string) => {
+    if (area === 'local' && KEYS.clips in changes) listener((changes[KEYS.clips]!.newValue as Clip[] | undefined) ?? []);
+  };
+  browser.storage.onChanged.addListener(handler);
+  return () => browser.storage.onChanged.removeListener(handler);
+}
+
+/** What the person last typed in the Clip tab on a site, so it is there next time. */
+export interface ClipTargetMemory {
+  kind: ClipKind;
+  value: string;
+}
+
+export const CLIP_TARGET_SITES_LIMIT = 50;
+
+export async function loadClipTarget(site: string): Promise<ClipTargetMemory | undefined> {
+  const all = ((await browser.storage.local.get(KEYS.clipTargets))[KEYS.clipTargets] as Record<string, ClipTargetMemory> | undefined) ?? {};
+  return all[site];
+}
+
+export async function saveClipTarget(site: string, target: ClipTargetMemory): Promise<void> {
+  if (!site) return;
+  const all = ((await browser.storage.local.get(KEYS.clipTargets))[KEYS.clipTargets] as Record<string, ClipTargetMemory> | undefined) ?? {};
+  delete all[site];
+  // Newest last; the oldest sites drop off past the limit.
+  const entries = [...Object.entries(all), [site, target] as const].slice(-CLIP_TARGET_SITES_LIMIT);
+  await browser.storage.local.set({ [KEYS.clipTargets]: Object.fromEntries(entries) });
 }
