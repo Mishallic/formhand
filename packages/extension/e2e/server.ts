@@ -89,8 +89,9 @@ export async function startServer(): Promise<TestServer> {
     }
     const file = url.pathname === '/' ? 'apply.html' : url.pathname.slice(1);
     try {
-      const html = readFileSync(join(import.meta.dirname, 'pages', file));
-      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(html);
+      const body = readFileSync(join(import.meta.dirname, 'pages', file));
+      const type = file.endsWith('.png') ? 'image/png' : file.endsWith('.svg') ? 'image/svg+xml' : 'text/html; charset=utf-8';
+      res.writeHead(200, { 'Content-Type': type }).end(body);
     } catch {
       res.writeHead(404).end('not found');
     }

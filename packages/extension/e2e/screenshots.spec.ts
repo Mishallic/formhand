@@ -82,9 +82,11 @@ test('README screenshots', async ({ openForm, setSettings, serviceWorker }) => {
     await article.panel.getByLabel('Element id').fill('job-title');
     await article.panel.getByRole('button', { name: 'Copy and save' }).click();
     await article.panel.getByRole('radio', { name: 'Class' }).check();
+    await article.panel.getByRole('checkbox', { name: /Include images/ }).check();
     await article.panel.getByLabel('Class name').fill('job-body');
     await article.panel.getByRole('button', { name: 'Copy and save' }).click();
     await expect(article.panel.getByText('Saved clips (2)')).toBeVisible();
+    await expect(article.panel.getByRole('img', { name: 'Northwind logo' })).toBeVisible();
     await article.panel.screenshot({ path: shot('panel-clip.png'), fullPage: true });
   } finally {
     await client.close();

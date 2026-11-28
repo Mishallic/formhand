@@ -8,6 +8,12 @@
       body { font: 15px/1.5 system-ui, sans-serif; margin: 0; background: #f3f4f7; color: #1d2330; }
       main { max-width: 620px; margin: 32px auto; background: #fff; padding: 28px 32px; border-radius: 8px; border: 1px solid #dde1e8; }
       .hidden-note { display: none; }
+      .must { color: #b3261e; font-weight: 700; }
+      .soft { font-style: italic; text-decoration: underline; }
+      .big { font-size: 20px; }
+      .centered { text-align: center; }
+      table { border-collapse: collapse; }
+      td, th { border: 1px solid #ccc; padding: 4px 8px; }
     </style>
   </head>
   <body>
@@ -16,16 +22,26 @@
       <h1 id="job-title">Product designer</h1>
       <section class="job-body">
         <h2>About the role</h2>
-        <p>You will design calm tools for busy people.</p>
+        <p>You will design <span class="must">calm tools</span> for <span class="soft">busy people</span>. <a href="https://northwind.test/team">Meet the team</a>.</p>
         <p class="hidden-note">Internal: do not show.</p>
         <ul>
           <li>Five years of product design</li>
-          <li>Comfortable with research</li>
+          <li>Comfortable with research
+            <ol><li>Interviews</li><li>Usability tests</li></ol>
+          </li>
         </ul>
+        <p class="centered big">Apply by <b>1 December</b></p>
+        <img src="/logo.png" alt="Northwind logo" width="96" height="48" />
       </section>
       <section class="job-body">
         <h2>Benefits</h2>
-        <p>Remote-friendly, Oslo office.</p>
+        <table>
+          <thead><tr><th>Benefit</th><th>Detail</th></tr></thead>
+          <tbody>
+            <tr><td>Office</td><td>Remote-friendly, Oslo office.</td></tr>
+            <tr><td>Growth</td><td><img src="/chart.svg" alt="Growth chart" width="120" height="60" /></td></tr>
+          </tbody>
+        </table>
       </section>
       <form class="apply"><label>Name <input name="name" value="Typed by me" /></label></form>
     </main>
