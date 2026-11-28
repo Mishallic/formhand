@@ -1,4 +1,5 @@
 import type { BridgeMethod, Fill, FillResult, FormSnapshot } from '@formhand/core';
+import type { ClipRead } from './dom/clip';
 
 /**
  * Requests the side panel and the background send to the content script in a tab.
@@ -8,12 +9,15 @@ import type { BridgeMethod, Fill, FillResult, FormSnapshot } from '@formhand/cor
 export type PageRequest =
   | { type: 'formhand:scan'; secrets?: boolean }
   | { type: 'formhand:fill'; fills: Fill[]; secrets?: boolean }
-  | { type: 'formhand:undo' };
+  | { type: 'formhand:undo' }
+  /** Copies the text inside the elements a selector (made by clipTarget) matches. */
+  | { type: 'formhand:clip'; selector: string };
 
 export interface PageResults {
   'formhand:scan': FormSnapshot;
   'formhand:fill': FillResult;
   'formhand:undo': { restored: number };
+  'formhand:clip': ClipRead;
 }
 
 export type Reply<T> = { ok: true; data: T } | { ok: false; error: string };
@@ -40,5 +44,5 @@ export type BackgroundBroadcast =
 
 export function isPageRequest(message: unknown): message is PageRequest {
   const type = (message as { type?: unknown } | null)?.type;
-  return type === 'formhand:scan' || type === 'formhand:fill' || type === 'formhand:undo';
+  return type === 'formhand:scan' || type === 'formhand:fill' || type === 'formhand:undo' || type === 'formhand:clip';
 }

@@ -1,5 +1,6 @@
 import { browser } from 'wxt/browser';
 import { defineContentScript } from 'wxt/utils/define-content-script';
+import { readClip } from '../lib/dom/clip';
 import { PageController } from '../lib/dom/page';
 import { isPageRequest, type PageRequest, type Reply } from '../lib/messages';
 
@@ -11,6 +12,8 @@ function handle(page: PageController, message: PageRequest): unknown {
       return page.fill(message.fills, message.secrets === true);
     case 'formhand:undo':
       return { restored: page.undo() };
+    case 'formhand:clip':
+      return readClip(document, message.selector);
   }
 }
 
