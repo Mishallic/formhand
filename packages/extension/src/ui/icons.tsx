@@ -44,3 +44,19 @@ export function UndoIcon() {
     </svg>
   );
 }
+
+export function DownloadIcon() {
+  return (
+    <svg viewBox="0 0 20 20" aria-hidden="true" {...stroke}>
+      <path d="M10 3.5v9M6.5 9l3.5 3.5L13.5 9M4 15.5h12" />
+    </svg>
+  );
+}
+
+export function TrashIcon() {
+  return (
+    <svg viewBox="0 0 20 20" aria-hidden="true" {...stroke}>
+      <path d="M4 6h12M8 6V4.5h4V6M5.5 6l.7 9.5h7.6l.7-9.5M8.5 9v4M11.5 9v4" />
+    </svg>
+  );
+}
