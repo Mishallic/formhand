@@ -10,8 +10,8 @@ export type PageRequest =
   | { type: 'formhand:scan'; secrets?: boolean }
   | { type: 'formhand:fill'; fills: Fill[]; secrets?: boolean }
   | { type: 'formhand:undo' }
-  /** Copies the text inside the elements a selector (made by clipTarget) matches. */
-  | { type: 'formhand:clip'; selector: string };
+  /** Copies the text and formatting inside the elements a selector (made by clipTarget) matches; `images` lists their images too. */
+  | { type: 'formhand:clip'; selector: string; images?: boolean };
 
 export interface PageResults {
   'formhand:scan': FormSnapshot;

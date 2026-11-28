@@ -1,4 +1,5 @@
-import { CLIP_MAX_CHARS } from '@formhand/core';
+import { CLIP_MAX_CHARS, type Block, type ClipImage } from '@formhand/core';
+import { readRich } from './rich';
 
 /** What the content script sends back for a clip. */
 export interface ClipRead {
@@ -10,6 +11,10 @@ export interface ClipRead {
   truncated: boolean;
   url: string;
   title: string;
+  /** The formatting of the same text. */
+  blocks: Block[];
+  /** Images in it, listed only when asked for; the panel downloads them. */
+  images: ClipImage[];
 }
 
 const ATTR = 'data-formhand-clipped';
@@ -46,7 +51,7 @@ function flash(doc: Document, elements: Element[]): void {
  * match is skipped, so nested elements with the same class aren't copied twice.
  * Only text is read: never what is typed into form fields.
  */
-export function readClip(doc: Document, selector: string): ClipRead {
+export function readClip(doc: Document, selector: string, options: { images?: boolean } = {}): ClipRead {
   let found: Element[];
   try {
     found = Array.from(doc.querySelectorAll(selector));
@@ -58,8 +63,10 @@ export function readClip(doc: Document, selector: string): ClipRead {
   let text = parts.join('\n\n');
   const truncated = text.length > CLIP_MAX_CHARS;
   if (truncated) text = text.slice(0, CLIP_MAX_CHARS);
+  // Read before the outline goes on, so it can't show up as formatting.
+  const { blocks, images } = readRich(outer, { images: options.images === true, maxChars: CLIP_MAX_CHARS });
   if (outer.length) flash(doc, outer);
-  return { text, matches: outer.length, truncated, url: doc.location?.href ?? '', title: doc.title };
+  return { text, matches: outer.length, truncated, url: doc.location?.href ?? '', title: doc.title, blocks, images };
 }
 
 export const CLIPPED_ATTR = ATTR;

@@ -13,7 +13,7 @@ function handle(page: PageController, message: PageRequest): unknown {
     case 'formhand:undo':
       return { restored: page.undo() };
     case 'formhand:clip':
-      return readClip(document, message.selector);
+      return readClip(document, message.selector, { images: message.images === true });
   }
 }
 
