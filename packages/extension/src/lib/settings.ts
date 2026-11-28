@@ -16,6 +16,8 @@ export interface Settings {
   bridge: { enabled: boolean; pairingCode: string; ports?: number[] };
   /** Whether answers you approve are kept for later forms. */
   memory: { enabled: boolean };
+  /** The Clip tab: whether images are copied too (off: clips stay small). */
+  clip: { images: boolean };
 }
 
 export interface Profile {
@@ -29,6 +31,7 @@ export const DEFAULT_SETTINGS: Settings = {
   providers: {},
   bridge: { enabled: false, pairingCode: '' },
   memory: { enabled: true },
+  clip: { images: false },
 };
 
 const KEYS = { settings: 'settings', profiles: 'profiles', activeProfile: 'activeProfile', draft: 'draft', memory: 'memory', seeds: 'seeds', clips: 'clips', clipTargets: 'clipTargets' } as const;
@@ -41,6 +44,7 @@ export async function loadSettings(): Promise<Settings> {
     providers: { ...stored?.providers },
     bridge: { ...DEFAULT_SETTINGS.bridge, ...stored?.bridge },
     memory: { ...DEFAULT_SETTINGS.memory, ...stored?.memory },
+    clip: { ...DEFAULT_SETTINGS.clip, ...stored?.clip },
   };
 }
 

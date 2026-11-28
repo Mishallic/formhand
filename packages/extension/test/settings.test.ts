@@ -39,6 +39,14 @@ describe('settings', () => {
   });
 });
 
+describe('clip settings', () => {
+  it('copy no images by default, also for settings saved before the option existed', async () => {
+    expect(DEFAULT_SETTINGS.clip).toEqual({ images: false });
+    await fakeBrowser.storage.local.set({ settings: { provider: 'ollama' } });
+    expect((await loadSettings()).clip).toEqual({ images: false });
+  });
+});
+
 describe('remembered answers', () => {
   it('are on by default, and an older stored settings object gets the default', async () => {
     expect(DEFAULT_SETTINGS.memory).toEqual({ enabled: true });

@@ -115,7 +115,7 @@ export function App() {
             <SeedView tabId={page.tabId} pageUrl={page.snapshot?.url} />
           </main>
           <main className="panel" hidden={tab !== 'clip'}>
-            <ClipView tabId={page.tabId} pageUrl={page.snapshot?.url} />
+            <ClipView tabId={page.tabId} pageUrl={page.snapshot?.url} settings={settings} onSaveSettings={(next) => void update(next)} />
           </main>
           <main className="panel" hidden={tab !== 'profiles'}>
             <ProfilesView
