@@ -18,9 +18,11 @@ A browser extension that fills in web forms for you, from text you paste, from t
 - **Profiles from your resume.** Pick a PDF, Word (.docx) or text resume. Formhand reads it in the browser, and your AI provider picks out your name, contact details, links and current job once. The profile keeps those as `Label: value` lines, which Match fields can use without AI, followed by the whole resume, so Fill with AI can answer open questions from it. Claude can also read a scanned PDF. You can still write profiles by hand ("Me", "Work").
 - **Remembers your answers.** After a fill, the answers your info didn't already have are kept and used on later forms, by Match fields and by the AI. Examples are a value you typed into the preview, or a notice period the AI worked out. Your info wins when the two differ, consent boxes are never kept, and undoing a fill takes its answers back out. You can see, forget or switch this off on the Profiles tab.
 - **Seeds test accounts.** The Seed tab makes up a new test account for every fill, for testing sign-up forms: a unique username, a strong 15-character password such as `c5DPbb5wDrxXHQw`, a first name and a last name. **Detect** shows which fields on the page take a part of it. **Fill** puts one entry into all of them, so "Confirm password" gets the same password, then readies a different entry for the next fill. Used entries are kept under Recent entries with copy buttons, so you can sign in with them later. No AI or key is involved.
+- **Clips page text into a Word file.** On the Clip tab, pick **Class** or **ID** and type the name of the part of the page you want, for example `job-body` or `main`. You can also paste `.name`, `#name` or `class="…"` from the page's code. **Copy and save** copies the text inside it, outlines that part of the page for a moment, and keeps the text in the panel. A class that several elements share gives you all of them, in page order. **Save as Word (.docx)** writes every saved clip into one file, oldest first, each under its page title with a link back to the page. The name you used on a site is filled in again the next time you clip there. No AI or key is involved.
 
 <p>
   <img src="docs/panel-seed.png" width="280" alt="The Seed tab after a fill: five detected fields, the next entry with its username and password, and the entry just used under Recent entries" />
+  <img src="docs/panel-clip.png" width="280" alt="The Clip tab: Class selected, job-body typed in, and two saved clips from a job post with a Save as Word button above them" />
   <img src="docs/panel-settings.png" width="280" alt="Settings: AI provider, model and key, the MCP pairing code with 'Connected to Claude Desktop', and what leaves your computer" />
   <img src="docs/panel-match-dark.png" width="280" alt="The match preview in dark mode" />
 </p>
@@ -46,8 +48,9 @@ A browser extension that fills in web forms for you, from text you paste, from t
    - **What is remembered:** only answers that didn't come straight from your info: values you edited in the preview, AI and chat-app answers, and remembered answers used again (their date is refreshed). Long answers over 500 characters (cover letters) and consent boxes are skipped. A newer answer to the same question replaces the older one, and at most 200 are kept.
    - **How they are used:** Match fields uses remembered answers only for fields your info left empty. The AI gets them as a separate block after your info, marked as earlier answers that your info overrides, and as data from other websites.
 5. **Seeding test accounts** ([seed.ts](packages/core/src/seed.ts)). Entries come from the browser's cryptographic random generator. The username is the name in small letters plus four random letters or digits, letters and digits only so most sites accept it, and never one handed out before. Fields are found by autocomplete hint, label, name, id and placeholder. The Seed tab scans the page in its own mode, which also lists password boxes but never their values; an ordinary scan leaves them out, and an ordinary fill refuses a password box even when given its id.
-6. **Filling** ([fill.ts](packages/extension/src/lib/dom/fill.ts)). Values are set through the element prototype's native setter, followed by `input` and `change` events. That is what makes React, Vue and similar libraries register the change. A unit test fills a real React form and checks its state, and the end-to-end tests do the same in Chromium and Firefox. Checkboxes and radios are clicked. If the browser rejects a value, as with "lots" in a number field, the old value goes back and the reason is reported.
-7. **The MCP bridge** ([bridge.ts](packages/mcp/src/bridge.ts), [bridge-client.ts](packages/extension/src/lib/bridge-client.ts)). Your AI app starts `formhand-mcp` as a stdio MCP server. The helper also listens on `127.0.0.1`, using the first free port from 17345 to 17349, so several AI apps can run at once. The extension's background script connects to every helper it finds.
+6. **Clipping** ([clip.ts](packages/core/src/clip.ts), [dom/clip.ts](packages/extension/src/lib/dom/clip.ts)). What you type becomes a CSS selector, with every name escaped, so `md:w-1/2` or `2col` still work and nothing typed is read as other CSS. Several class names mean an element that has all of them. The content script reads each match's `innerText`, which keeps line breaks and leaves out hidden text and whatever is typed into form fields, and skips matches nested inside another match. The Word file is built in the panel: core writes the document XML and fflate zips it, so no Word library or download permission is needed.
+7. **Filling** ([fill.ts](packages/extension/src/lib/dom/fill.ts)). Values are set through the element prototype's native setter, followed by `input` and `change` events. That is what makes React, Vue and similar libraries register the change. A unit test fills a real React form and checks its state, and the end-to-end tests do the same in Chromium and Firefox. Checkboxes and radios are clicked. If the browser rejects a value, as with "lots" in a number field, the old value goes back and the reason is reported.
+8. **The MCP bridge** ([bridge.ts](packages/mcp/src/bridge.ts), [bridge-client.ts](packages/extension/src/lib/bridge-client.ts)). Your AI app starts `formhand-mcp` as a stdio MCP server. The helper also listens on `127.0.0.1`, using the first free port from 17345 to 17349, so several AI apps can run at once. The extension's background script connects to every helper it finds. AI apps get only the three tools below; they can't clip page text.
    - **Security:** web pages are refused at the handshake by their Origin header, and the first message must carry the pairing code, which is compared in constant time.
    - **Keeping Chrome awake:** pings keep Chrome's service worker alive while a helper is connected, and an alarm looks for new helpers every 30 seconds.
    - **More than one browser:** requests go to the browser you focused last.
@@ -76,7 +79,7 @@ Values are always strings. Selects and radios take an option label ("Norway"; al
 
 Formhand has no server, no account and no telemetry.
 
-- **Stays in your browser:** profiles, pasted text, remembered answers, seed entries and API keys, in the extension's local storage.
+- **Stays in your browser:** profiles, pasted text, remembered answers, seed entries, clips and API keys, in the extension's local storage. Clips are never sent anywhere; the Word file is made in your browser.
 - **Fill with AI:** sends the page's field descriptions, your info and your remembered answers to the provider you picked, and nothing else.
 - **Resumes:** read in the browser. The text is sent once to your provider to pick out your details; a scanned PDF is sent as the file, to Claude only. The file itself isn't kept.
 - **MCP:** the helper only listens on `127.0.0.1` and only talks to the paired extension.
@@ -85,13 +88,13 @@ Formhand has no server, no account and no telemetry.
 ## Tests
 
 ```
-npm test                  # 174 unit tests: core 87, mcp 28, extension 59
-npm run test:e2e          # builds, then 14 Playwright tests against the real extension in Chromium
-npm run test:e2e:firefox  # builds for Firefox, then 16 tests in your installed Firefox
+npm test                  # 199 unit tests: core 101, mcp 28, extension 70
+npm run test:e2e          # builds, then 16 Playwright tests against the real extension in Chromium
+npm run test:e2e:firefox  # builds for Firefox, then 17 tests in your installed Firefox
 npm run typecheck
 ```
 
-- **Core:** paste formats, concept matching (including "Company email", "Name of company" and "First time here?"), name splitting and joining, aliases, dates, prompt shape, which answers are remembered (and which never are), and reading the resume reply.
+- **Core:** paste formats, concept matching (including "Company email", "Name of company" and "First time here?"), name splitting and joining, aliases, dates, prompt shape, which answers are remembered (and which never are), reading the resume reply, turning a typed class or id into a safe selector, and the Word file's XML (well-formed, links only to web pages, characters XML can't hold dropped).
 - **MCP helper:**
   - Web origins are refused, and wrong or missing pairing codes are closed.
   - Requests and answers round-trip, including timeouts.
@@ -105,6 +108,7 @@ npm run typecheck
   - The Claude request shape (structured output, fallback header, effort) and the OpenAI-compatible retry without a schema.
   - Reading Word and text resumes, the resume request to each kind of provider, and a scanned PDF going only to Claude.
   - Provider error messages and the bridge client's reconnect and pairing behavior.
+  - Clipping: matches in page order, nested matches once, never field values, long text cut; and an exported Word file opened again with Formhand's own resume reader.
 - **End to end** ([e2e/](packages/extension/e2e)): loads the built extension into Chromium and fills a job application page through every route:
   - pasted text, with editing a value, unticking one, and undo;
   - a React form, checking React's own state rather than the DOM;
@@ -117,8 +121,10 @@ npm run typecheck
   - an answer typed into the preview, filled again on a fresh copy of the form from memory, then forgotten;
   - undoing a fill, which takes its answers back out;
   - the Seed tab on a sign-up page: Detect finds five fields and changes nothing, Fill writes one entry into all of them (both password boxes alike, the card box untouched), and the next fill is a different entry;
-  - the Fill tab on the same page, which still lists no password box.
-- **End to end in Firefox** ([e2e/firefox/](packages/extension/e2e/firefox)): Playwright can't load Firefox extensions, so these tests drive a real Firefox through geckodriver (Selenium), with Playwright only as the test runner. They run the same journeys, including the resume, remembered answers and the seeder, because Firefox differs where it matters: content scripts see the page through Xray wrappers, the background is a Manifest V2 page, and the clipboard and WebSocket paths are its own. The chat test pastes what Firefox really put on the clipboard. Two more tests click Formhand's button in the toolbar's Extensions menu to open and close the sidebar, and check the Alt+Shift+F shortcut. The panel is opened as a tab so the tests can read it; set `HEADED=1` to watch, or `FIREFOX_BIN` to pick a Firefox.
+  - the Fill tab on the same page, which still lists no password box;
+  - the Clip tab on a job post: a class shared by two sections and an id are kept, hidden text and typed-in values are left out, a name not on the page says so, and the downloaded .docx holds both clips, oldest first;
+  - reopening the panel, which brings back the clips and the class last used on that site.
+- **End to end in Firefox** ([e2e/firefox/](packages/extension/e2e/firefox)): Playwright can't load Firefox extensions, so these tests drive a real Firefox through geckodriver (Selenium), with Playwright only as the test runner. They run the same journeys, including the resume, remembered answers, the seeder and the clipper with its Word download, because Firefox differs where it matters: content scripts see the page through Xray wrappers, the background is a Manifest V2 page, and the clipboard and WebSocket paths are its own. The chat test pastes what Firefox really put on the clipboard. Two more tests click Formhand's button in the toolbar's Extensions menu to open and close the sidebar, and check the Alt+Shift+F shortcut. The panel is opened as a tab so the tests can read it; set `HEADED=1` to watch, or `FIREFOX_BIN` to pick a Firefox.
 
 CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs the type check, the unit tests, builds for all three browsers, Mozilla's `web-ext lint` and the end-to-end tests in Chromium and Firefox.
 
@@ -131,6 +137,7 @@ CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs the type check, t
 - **Remembered answers stay in one browser.** They aren't synced, and an answer to "the same question" is matched by its wording, so differently worded questions are only connected by the AI.
 - **ChatGPT can't use the MCP route.** ChatGPT only connects to remote MCP servers, so it can't reach the local helper. Use the chat-app route or an OpenAI key instead.
 - **Seed entries are test data.** Their passwords are kept unencrypted in the extension's local storage, 30 at most, so use them for test accounts only. The names are made up from a fixed list, and only username, password, first name and last name fields are filled; email and the rest are left to you.
+- **Clips are plain text.** Images, links and formatting such as bold or tables aren't kept; table cells come out as tab-separated lines. Clips are read from the page itself, not from iframes inside it. A clip over 200,000 characters is cut there, and clips stay in one browser until you delete them. If the browser's storage for Formhand fills up, save your clips as Word and clear some.
 - **API keys are stored unencrypted** in the extension's local storage, as with most extensions. Anyone with access to your browser profile could read them.
 - **Firefox keeps Formhand only until it restarts**, until the add-on is signed by Mozilla (listed on addons.mozilla.org or signed for self-distribution). `web-ext lint` reports no errors and four warnings: `innerHTML` inside React DOM's own code, and pdf.js loading its worker with `import()`.
 - **Ambiguous dates** like 03/04/1990 follow your browser's language: month first only for en-US.
