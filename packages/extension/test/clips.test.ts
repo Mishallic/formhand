@@ -45,4 +45,16 @@ describe('clipsDocx', () => {
     expect(text).toContain('First line\nSecond line');
     expect(text).toContain('https://site.test/old · .post ·');
   });
+
+  it('puts kept images and formatting into the file', () => {
+    const png = { bytes: new Uint8Array([0x89, 0x50, 0x4e, 0x47]), ext: 'png' as const };
+    const rich: Clip = {
+      ...clip('r', '2026-11-28T10:00:00Z', 'Logo'),
+      blocks: [{ type: 'paragraph', inlines: [{ text: 'Logo', style: { bold: true } }, { image: 0 }] }],
+      images: [{ src: 'https://site.test/logo.png', alt: 'Logo', width: 10, height: 10 }],
+    };
+    const parts = unzipSync(clipsDocx([rich], 'en-GB', new Map([['r:0', png]])));
+    expect([...parts['word/media/image1.png']!]).toEqual([...png.bytes]);
+    expect(new TextDecoder().decode(parts['word/document.xml'])).toContain('<w:b/>');
+  });
 });

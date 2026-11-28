@@ -158,9 +158,9 @@ export function ClipView({ tabId, pageUrl }: Props) {
     void saveClips(list);
   }
 
-  function exportWord() {
+  async function exportWord() {
     try {
-      const name = downloadClips(clips, navigator.language);
+      const name = await downloadClips(clips, navigator.language);
       setListMessage({ kind: 'success', text: `Saved ${name} with ${count(clips.length, 'clip')}. Your browser puts it with your downloads.` });
     } catch (e) {
       setListMessage({ kind: 'error', text: `Formhand couldn’t make the Word file: ${(e as Error).message}` });
@@ -249,7 +249,7 @@ export function ClipView({ tabId, pageUrl }: Props) {
           <p className="empty">Nothing clipped yet. Text you copy from pages is kept here until you delete it.</p>
         ) : (
           <>
-            <button type="button" className="button primary clip-export" onClick={exportWord}>
+            <button type="button" className="button primary clip-export" onClick={() => void exportWord()}>
               <DownloadIcon /> Save as Word (.docx)
             </button>
             {listMessage && (
